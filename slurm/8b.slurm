@@ -7,10 +7,10 @@
 #SBATCH --nodes=1
 #SBATCH --ntasks-per-node=1
 #SBATCH --cpus-per-task=32
-#SBATCH --gpus-per-node=2
+#SBATCH --gpus-per-node=4
 #SBATCH --gpu-bind=closest
 #SBATCH --account=bcjw-delta-gpu
-#SBATCH -t 00:10:00
+#SBATCH -t 00:59:59
 
 # Ensure results directory exists for SLURM logs
 mkdir -p ./results
@@ -46,7 +46,7 @@ export NUM_PROMPTS_LIST="${NUM_PROMPTS_LIST:-500}"
 export RPS_LIST="${RPS_LIST:-20}"
 export TORCH_PROFILE="${TORCH_PROFILE:-false}"
 export VLLM_DIR="${VLLM_DIR:-/u/kramesh/Code/vllm}"
-export EAGER_EXECUTION="${EAGER_EXECUTION:-true}"
+export EAGER_EXECUTION="${EAGER_EXECUTION:-false}"
 
 # Pass SLURM job ID to the benchmark script for unified logging
 export SLURM_JOBID

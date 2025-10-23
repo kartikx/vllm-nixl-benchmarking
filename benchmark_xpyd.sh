@@ -22,7 +22,7 @@ DECODE_MAX_NUM_BATCHED_TOKENS=${DECODE_MAX_NUM_BATCHED_TOKENS:-2048}
 VLLM_DIR=${VLLM_DIR:-/u/kramesh/Code/vllm}
 
 # Control eager execution (true/false)
-EAGER_EXECUTION=${EAGER_EXECUTION:-true}
+EAGER_EXECUTION=${EAGER_EXECUTION:-false}
 
 SMI_BIN=$(which nvidia-smi || which rocm-smi)
 
