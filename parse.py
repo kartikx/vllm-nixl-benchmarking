@@ -91,6 +91,9 @@ def aggregate_experiments(experiments: List[Dict[str, Any]]) -> List[Dict[str, A
     Then compute the aggregated metrics as the arithmetic mean across runs for
     each of the above metrics. This ensures we use the already-computed
     p50/p99/mean values from each run and simply average them across runs.
+    
+    Note: Multiple log files in the same directory with different RPS values
+    will be treated as separate experiments and not aggregated together.
     """
 
     groups: Dict[tuple, Dict[str, Any]] = {}
@@ -280,7 +283,8 @@ def main():
         
         all_job_dirs = []
         for job_id in job_ids:
-            if job_id.isdigit():
+            # Accept both numeric SLURM job IDs and timestamp-based job IDs
+            if job_id.isdigit() or re.match(r'\d{8}_\d{6}', job_id):
                 job_dirs = find_job_directories("results", job_id)
                 if job_dirs:
                     all_job_dirs.extend(job_dirs)
@@ -288,15 +292,15 @@ def main():
                 else:
                     print(f"Warning: No job directories found for job ID {job_id}")
             else:
-                print(f"Warning: Invalid job ID '{job_id}' (must be numeric)")
+                print(f"Warning: Invalid job ID '{job_id}' (must be numeric or timestamp format YYYYMMDD_HHMMSS)")
         
         if not all_job_dirs:
             print("Error: No job directories found for any of the provided job IDs")
             sys.exit(1)
         
         job_dirs = all_job_dirs
-    elif folder.isdigit():
-        # It's a single job ID, look in results directory
+    elif folder.isdigit() or re.match(r'\d{8}_\d{6}', folder):
+        # It's a single job ID (numeric or timestamp), look in results directory
         job_dirs = find_job_directories("results", folder)
         if not job_dirs:
             print(f"Error: No job directories found for job ID {folder}")
@@ -313,8 +317,17 @@ def main():
         new_format_files = glob.glob(f"{job_dir}/benchmark_result_*.log")
         old_format_files = glob.glob(f"{job_dir}/benchmark-*.log")
         job_log_files = new_format_files + old_format_files
+        
+        if len(job_log_files) > 1:
+            print(f"Found {len(job_log_files)} log files in {job_dir} (multiple RPS/configurations detected)")
+            # Sort by filename to show them in order
+            job_log_files.sort()
+            for log_file in job_log_files:
+                print(f"  - {os.path.basename(log_file)}")
+        else:
+            print(f"Found {len(job_log_files)} log files in {job_dir}")
+        
         log_files.extend(job_log_files)
-        print(f"Found {len(job_log_files)} log files in {job_dir}")
     
     if not log_files:
         print(f"Error: No benchmark log files found in {folder}")
@@ -399,6 +412,7 @@ def main():
 
     # Print results
     print("Model: ", model)
+    print(f"Total experiments found: {len(results)}")
     print("Timestamp\tConfig\tInput Len\tOutput Len\tRPS\tNum Prompts\tMedian ITL (ms)\tMedian TTFT (ms)")
     print("-" * 90)
 
